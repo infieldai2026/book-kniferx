@@ -1,0 +1,304 @@
+/* book.kniferx.co: brand pick -> ZIP route check -> option -> hand-off to Google booking.
+   Static page: nothing is stored on a server. See README.md for the waitlist plan. */
+(function () {
+  "use strict";
+
+  var CONFIG = {
+    // The working Google appointment page (business account). Google drops URL params.
+    bookingUrl: "https://calendar.google.com/calendar/appointments/schedules/AcZssZ1xQvDmAf28rh3KDc3yuyj_DsErPGTf3tzVY7uQPOiMDqD1Jn6IRu_XXEWVNyvfl5Lv8NlLy71c",
+    waitlist: {
+      // Option A (recommended): a Google Form owned by the business account.
+      // Fill in the form's formResponse URL and entry IDs; leave blank to use the email fallback.
+      googleFormAction: "",            // e.g. "https://docs.google.com/forms/d/e/<ID>/formResponse"
+      fields: { email: "", name: "", zip: "", area: "", brands: "", reason: "" }, // e.g. "entry.123456"
+      // Option B (fallback, works today): opens the visitor's own email app, addressed to the business inbox.
+      mailto: "jake@kniferx.co"
+    },
+    price: {
+      anyBrand: "$44 for the visit, all your knives.",
+      cutcoOnly: "No charge for Cutco owners — it's part of your guarantee.",
+      cutcoPlus: "No charge for your Cutco — it's part of your guarantee. Other brands are about $5 a blade.",
+      farCutco: "Your Cutco guarantee also covers sharpening by mail. Leave your email and we'll send you the steps."
+    }
+  };
+
+  var R = window.KRX_ROUTE || { areas: {}, blocks: [], zips: {} };
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(window.location.search);
+
+  var state = { brands: [], zip: "", bucket: "", area: "", areaName: "", dates: [], opt: "me" };
+
+  /* ---------- dates ---------- */
+  function todayCentral() {
+    var q = params.get("asof");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+  }
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmtDay(iso) {
+    var p = iso.split("-").map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return DAYS[d.getUTCDay()] + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCDate();
+  }
+  function fmtBlock(b) {
+    return b.start === b.end ? fmtDay(b.start) : fmtDay(b.start) + " and " + fmtDay(b.end);
+  }
+  function nextBlocks(areaId, today, n) {
+    var out = [];
+    for (var i = 0; i < R.blocks.length && out.length < n; i++) {
+      var b = R.blocks[i];
+      if (b.areas.indexOf(areaId) === -1 || b.end < today) continue;
+      out.push({ start: b.start < today ? today : b.start, end: b.end });
+    }
+    return out;
+  }
+
+  /* ---------- step 1: brands + price ---------- */
+  function readBrands() {
+    state.brands = Array.prototype.map.call(
+      document.querySelectorAll('input[name="brand"]:checked'), function (el) { return el.value; });
+    var hasCutco = state.brands.indexOf("Cutco") !== -1;
+    var others = state.brands.length - (hasCutco ? 1 : 0);
+    var line = "";
+    if (state.brands.length) {
+      line = hasCutco ? (others ? CONFIG.price.cutcoPlus : CONFIG.price.cutcoOnly) : CONFIG.price.anyBrand;
+    }
+    var el = $("price");
+    el.textContent = line;
+    el.hidden = !line;
+    if (state.bucket) renderZip();
+    renderSummary();
+  }
+
+  /* ---------- step 2: ZIP ---------- */
+  function checkZip() {
+    var z = $("zip").value.replace(/\D/g, "").slice(0, 5);
+    $("zip").value = z;
+    state.zip = z;
+    if (!/^\d{5}$/.test(z)) {
+      state.bucket = "bad";
+    } else if (R.zips[z] === "OUTER") {
+      state.bucket = "edge";
+    } else if (R.zips[z]) {
+      state.bucket = "near";
+      state.area = R.zips[z];
+      state.areaName = R.areas[state.area] || "";
+      state.dates = nextBlocks(state.area, todayCentral(), 2);
+    } else {
+      state.bucket = "far";
+    }
+    renderZip();
+  }
+
+  function renderZip() {
+    var res = $("zip-result");
+    var near = state.bucket === "near";
+    var hasCutco = state.brands.indexOf("Cutco") !== -1;
+    res.className = "result";
+    if (state.bucket === "bad") {
+      res.textContent = "Please enter a 5-digit ZIP code.";
+      res.className = "result warn";
+    } else if (near) {
+      if (state.dates.length) {
+        var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
+          esc(fmtBlock(state.dates[0])) + "</strong>.";
+        if (state.dates[1]) html += " Next time after that: " + esc(fmtBlock(state.dates[1])) + ".";
+        res.innerHTML = html;
+      } else {
+        res.innerHTML = "We come to " + esc(state.areaName) +
+          " about every 4 weeks. New dates are coming soon.";
+      }
+      res.className = "result ok";
+    } else if (state.bucket === "edge" || state.bucket === "far") {
+      res.innerHTML = "<strong>We're not in your area yet.</strong> Leave your email and we'll tell you when we are." +
+        (hasCutco ? " " + esc(CONFIG.price.farCutco) : "");
+    } else {
+      res.textContent = "";
+    }
+    $("step-options").hidden = !near;
+    if (near && !state.dates.length) {
+      // No dates on file: only "later" or "book anyway" make sense.
+      setOpt(state.opt === "me" || state.opt === "friend" || state.opt === "gift" ? "other" : state.opt);
+    }
+    renderOption();
+  }
+
+  /* ---------- step 3: options ---------- */
+  function setOpt(v) {
+    state.opt = v;
+    var r = document.querySelector('input[name="opt"][value="' + v + '"]');
+    if (r) r.checked = true;
+  }
+
+  function renderOption() {
+    var near = state.bucket === "near";
+    var out = state.bucket === "edge" || state.bucket === "far";
+    var d = $("opt-detail");
+    var when = state.dates[0] ? fmtBlock(state.dates[0]) : "";
+    var next = state.dates[1] ? fmtBlock(state.dates[1]) : "";
+    var showBook = false, showWait = false, html = "";
+
+    if (out) {
+      showWait = true;
+      setPurpose("We'll use your email only to tell you when we're coming to your area" +
+        (state.brands.indexOf("Cutco") !== -1 ? " and to send the mail-in steps" : "") +
+        ". No texts, and we never share it.", "not in area");
+    } else if (near) {
+      switch (state.opt) {
+        case "me":
+          showBook = !!when;
+          html = when ? "Pick any open time on " + esc(when) + "." : "";
+          break;
+        case "friend":
+          showBook = !!when;
+          html = "Ask your friend which day they booked, then pick the open time right after theirs. " +
+            "Only a few knives? Under “Who sent you?” write your friend's name and “joining their visit,” " +
+            "and we'll work you in during their visit.";
+          break;
+        case "other":
+          showBook = true;
+          html = (next ? "We're back in " + esc(state.areaName) + " on " + esc(next) + ". " : "") +
+            "You can pick any other open time and we'll call to see if we can make it work, or " +
+            '<button type="button" class="linkish" id="go-later">get an email before our next trip</button>.';
+          break;
+        case "later":
+          showWait = true;
+          html = "No problem. We'll email you once before our next trip to " + esc(state.areaName) + ".";
+          setPurpose("We'll use your email only to tell you before our next trip to " + state.areaName +
+            ". No texts, and we never share it.", "later");
+          break;
+        case "gift":
+          showBook = !!when;
+          html = "Book it in their name: pick a time when we're in their area and enter their address. " +
+            "Under “Who sent you?” write “Gift from” and your name. Use your own phone number, " +
+            "so we call you, not them, to set it up.";
+          break;
+      }
+    }
+    d.innerHTML = html;
+    var gl = $("go-later");
+    if (gl) gl.addEventListener("click", function () { setOpt("later"); renderOption(); $("wl-email").focus(); });
+    $("step-book").hidden = !showBook;
+    $("step-waitlist").hidden = !showWait;
+    renderSummary();
+  }
+
+  function setPurpose(text, reason) {
+    $("waitlist-purpose").textContent = text;
+    state.waitReason = reason;
+  }
+
+  /* ---------- step 4: summary + hand-off ---------- */
+  function codeText() {
+    var c = $("code").value.trim();
+    if (state.opt === "friend") return (c ? c + ", " : "[friend's name], ") + "joining their visit";
+    if (state.opt === "gift") return "Gift from [your name]" + (c ? " (code " + c + ")" : "");
+    return c;
+  }
+
+  function renderSummary() {
+    var list = $("summary-list");
+    if (!list) return;
+    var items = [];
+    var when = state.dates[0] ? fmtBlock(state.dates[0]) : "";
+    if (state.opt === "other" || !when) items.push("Pick any open time.");
+    else items.push("Pick a time on <strong>" + esc(when) + "</strong>.");
+    if (state.brands.length) items.push("Knife brands: <strong>" + esc(state.brands.join(", ")) + "</strong>");
+    var c = codeText();
+    if (c) items.push("Who sent you?: <strong>" + esc(c) + "</strong>");
+    items.push("Use the home address where the knives are" + (state.zip ? " (ZIP " + esc(state.zip) + ")" : "") + ".");
+    list.innerHTML = items.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+  }
+
+  function copyAnswers() {
+    var lines = [];
+    if (state.brands.length) lines.push("Knife brands: " + state.brands.join(", "));
+    var c = codeText();
+    if (c) lines.push("Who sent you?: " + c);
+    var text = lines.join("\n") || "Knife brands: ";
+    var done = function () { $("copy-status").textContent = "Copied."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  }
+  function fallbackCopy(text) {
+    var t = document.createElement("textarea");
+    t.value = text; t.setAttribute("readonly", ""); t.style.position = "absolute"; t.style.left = "-9999px";
+    document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    document.body.removeChild(t);
+  }
+
+  /* ---------- waitlist ---------- */
+  function sendWaitlist() {
+    var email = $("wl-email").value.trim();
+    var name = $("wl-name").value.trim();
+    var st = $("wl-status");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      st.textContent = "Please enter a valid email address.";
+      st.className = "result warn";
+      $("wl-email").focus();
+      return;
+    }
+    var wl = CONFIG.waitlist;
+    var areaLabel = state.bucket === "near" ? state.areaName : (state.bucket === "edge" ? "edge of route" : "outside route");
+    if (wl.googleFormAction && wl.fields.email) {
+      var fd = new FormData();
+      var put = function (k, v) { if (wl.fields[k]) fd.append(wl.fields[k], v); };
+      put("email", email); put("name", name); put("zip", state.zip); put("area", areaLabel);
+      put("brands", state.brands.join(", ")); put("reason", state.waitReason || "");
+      fetch(wl.googleFormAction, { method: "POST", mode: "no-cors", body: fd }).then(function () {
+        st.textContent = "Thanks. You're on the list. We'll email you when we're in your area.";
+        st.className = "result ok";
+      }, function () {
+        st.textContent = "That didn't go through. Please try again in a minute.";
+        st.className = "result warn";
+      });
+    } else {
+      var subject = "KnifeRX: tell me when you're in " + (state.zip || "my area");
+      var body = "Please email me when you're next in my area.\n\n" +
+        "Name: " + (name || "") + "\nEmail: " + email + "\nZIP: " + (state.zip || "") +
+        "\nKnife brands: " + state.brands.join(", ") + "\n";
+      window.location.href = "mailto:" + wl.mailto + "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(body);
+      st.textContent = "Your email app should open with a short note. Send it and you're on the list.";
+      st.className = "result ok";
+    }
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- wire up ---------- */
+  document.querySelectorAll('input[name="brand"]').forEach(function (el) {
+    el.addEventListener("change", readBrands);
+  });
+  $("zip").addEventListener("input", function () {
+    var z = $("zip").value.replace(/\D/g, "");
+    if (z.length === 5) checkZip();
+    else if (state.bucket) { state.bucket = ""; $("zip-result").textContent = ""; renderZip(); }
+  });
+  $("zip").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); checkZip(); } });
+  $("zip-check").addEventListener("click", checkZip);
+  document.querySelectorAll('input[name="opt"]').forEach(function (el) {
+    el.addEventListener("change", function () { state.opt = el.value; renderOption(); });
+  });
+  $("code").addEventListener("input", renderSummary);
+  $("copy").addEventListener("click", copyAnswers);
+  $("wl-send").addEventListener("click", sendWaitlist);
+  $("flow").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("book").href = CONFIG.bookingUrl;
+
+  // Share links may carry a code (?r=ABC123) and a ZIP (?zip=77494).
+  var code = params.get("r") || params.get("code") || params.get("ref");
+  if (code) $("code").value = code.slice(0, 40);
+  var pz = params.get("zip");
+  if (pz) { $("zip").value = pz; checkZip(); }
+  readBrands();
+})();
