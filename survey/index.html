@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<!--
+KnifeRX phone visit survey v1 (2026-12-19). Served at https://book.kniferx.co/survey/
+The customer opens this from John's post-visit email, on their own phone.
+- Static page. No server, no cookies, no trackers, no outside files. No customer data or secrets in this file.
+- Answers stay in this phone's localStorage until the customer taps Send.
+- Send = the customer's own email app opens a message to John with the answers (mailto). Optional upgrade:
+  if FORM.url is filled in (Google Form, see README), answers are also posted silently to that form.
+- John's laptop/CoS imports the emailed answers into Close with survey-local/phone_import.py (TEST lead by default).
+- Cutco-owner visits ONLY (the pay line is Cutco-only). Do not send this link after a paid any-brand visit.
+- Copy rules: no "free" (incl. "feel free"), no "earn", no prices, pay line verbatim. Claims marked [VERIFY] in comments.
+URL options: ?test=1 shows a TEST bar and tags the email subject [TEST]. ?v=CODE carries an optional visit code.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<title>Your visit survey · John Abbatacola</title>
+<style>
+:root{--ink:#1f2a33;--muted:#4f5d68;--line:#cfd6dc;--bg:#f5f3ef;--card:#fff;--accent:#2f6f5e;--accent-dark:#245647;--on:#e3f1ec;--warn-bg:#fbeee6;--warn:#8a3b12;--r:12px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.top{background:var(--ink);color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top b{font-size:18px}
+.top span{font-size:15px;color:#d8e2e8;white-space:nowrap}
+.bar{height:6px;background:#dfe4e8}
+.bar i{display:block;height:6px;background:var(--accent);width:0;transition:width .2s}
+.testbar{background:#1d7a3a;color:#fff;text-align:center;font-weight:700;padding:6px;font-size:16px}
+main{max-width:560px;margin:0 auto;padding:12px 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:25px;line-height:1.25;margin:14px 0 8px}
+h2{font-size:20px;margin:22px 0 6px}
+p{margin:8px 0}
+.mute{color:var(--muted);font-size:17px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:14px 0}
+label,.q{display:block;font-weight:600;margin:16px 0 6px;font-size:18px}
+.opt{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],input[type=email],input:not([type]),textarea,select{width:100%;font:inherit;font-size:19px;padding:12px;border:1px solid #9aa6b0;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid #8cc7b5;outline-offset:1px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{flex:1 1 auto;min-height:48px;padding:10px 14px;border:1px solid #9aa6b0;border-radius:24px;background:#fff;color:var(--ink);font:inherit;font-size:17px;text-align:center;cursor:pointer}
+.opts.col button{flex:1 1 100%;text-align:left;border-radius:12px}
+.opts button[aria-pressed=true]{background:var(--on);border-color:var(--accent);border-width:2px;font-weight:600}
+.opts button[aria-pressed=true]::before{content:"\2713  ";color:var(--accent)}
+.nav{display:flex;gap:10px;margin-top:24px}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:19px;padding:12px 16px;cursor:pointer;text-align:center;text-decoration:none}
+.btn:active{background:var(--accent-dark)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #9aa6b0;font-weight:600}
+.nav .btn.sec{flex:0 0 34%}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-size:17px;text-decoration:underline;padding:10px 0;cursor:pointer}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:8px 0}
+summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--accent);font-weight:700}
+details[open] summary::before{content:"\2212  "}
+details p{padding:0 16px 14px;margin:0}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:17px}
+.ok{background:var(--on);border-radius:10px;padding:12px 14px}
+.person{position:relative}
+.person .rm{position:absolute;right:10px;top:6px}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;margin:10px 0}
+.rv h3{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin:6px 0}
+.rv dl{margin:0 0 6px}
+.rv dt{color:var(--muted);font-size:15px;margin-top:6px}
+.rv dd{margin:0;font-size:17px;word-wrap:break-word;overflow-wrap:anywhere}
+.addr{font-weight:700;user-select:all;-webkit-user-select:all}
+.foot{color:var(--muted);font-size:15px;text-align:center;margin-top:28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="testbar" class="testbar" hidden>TEST: practice only. Answers go to the test record.</div>
+<div class="top"><b>Visit survey</b><span id="stepinfo"></span></div>
+<div class="bar" aria-hidden="true"><i id="prog"></i></div>
+<main id="app" tabindex="-1"><h1>Loading…</h1><p class="mute">If this stays blank, please tell John.</p></main>
+<noscript><main><p>This survey needs JavaScript turned on. You can also just reply to John's email with your thoughts.</p></main></noscript>
+<script>
+(function () {
+"use strict";
+
+// ======================= SETTINGS =======================
+var TO = "jake@kniferx.co";            // John's business inbox (the email he sends from)
+var VERSION = "phone-v1";
+// Optional upgrade (README step "Google Form"): fill these in to ALSO post answers silently to a Google Form.
+// Leave url "" to use email only. Entry ids come from the form's prefilled link.
+var FORM = { url: "", sid: "", code: "", answers: "" };
+var KEEP_DAYS = 30;                    // saved answers older than this start fresh
+
+// ======================= CONTENT (John approves all wording) =======================
+// Pay line: verbatim, Cutco-owner visits only (CLAUDE.md, decided 2026-11-29).
+var PAY = "Cutco doesn't pay me for the sharpening. I'm paid on orders, so what keeps me going is what comes after: an order down the road, a friend you send my way, or the occasional tip.";
+var NO_PITCH = "No sales pitch. Skip anything you like.";
+// One-tap common questions (CLAUDE.md Part B6; same answers as the laptop survey).
+// [VERIFY] cost answer = John's approved line "I" (decision 2026-12-19 #52); it is a guarantee/price claim.
+var FAQ = [
+  ["Is this a sales pitch?", "No. If you'd like to see current specials or pricing, there's a question for that near the end. If not, nothing changes."],
+  ["I don't need more knives.", "That's fine. Most of what I do is sharpen what you already have."],
+  ["I don't want to give names.", "You don't have to. You pick who, and I never contact anyone you haven't told me you're comfortable with."],
+  ["How much does this cost?", "Cutco doesn't charge for the sharpening, so we don't either. Most people just leave a tip, whatever feels right."],
+  ["Where do my answers go?", "Only to John. They stay on your phone until you tap Send at the end, and then go by email to John. Nothing is posted or sold."]
+];
+var HEARD = ["I'm already John's customer", "A friend or family member", "A call, text or email from John", "A card or flyer", "Online or social media", "Other"];
+var COOK = ["Daily", "A few times a week", "Now and then"];
+var STORE = ["A block", "A drawer", "A magnetic strip", "A mix"];
+var LAST = ["Never", "Over a year ago", "This year", "Not sure"];
+// Piece names from the source of record (same list as the laptop survey; daily tools first). No prices, no claims.
+var PIECES = ['2-3/4" Paring Knife', "Trimmer", '7-5/8" Petite Chef', '6-3/4" Petite Carver', '5" Petite Santoku', '9-1/4" French Chef',
+  '7" Santoku', "Santoku-Style Trimmer", '4" Paring Knife', '7-1/2" Vegetable Knife', '7-3/4" Petite Slicer', '9-3/4" Slicer',
+  '9" Carver', "Butcher Knife", "Boning Knife", "Super Shears", "Table Knife", "Steak Knife", "Spatula Spreader",
+  "Traditional Cheese Knife", "Santoku-Style Cheese Knife"];
+var HOW = ["Family", "Friend", "Neighbor", "Coworker", "Church or club", "Other"];
+var CUTCO = ["Has Cutco", "No Cutco", "Not sure"];
+var MENTION = ["Yes, use my name", "Ask me first", "Please don't"];
+var YESNO_SS = ["Yes, sign me up", "No thanks"];
+var SPECIALS = ["Yes, show me", "Not now"];
+var REACH = ["Email", "Text", "Phone call"];
+var RATING = ["Great", "Good", "OK", "Not great"];
+var FOUND = ["It was in my inbox", "It was in spam or junk", "John helped me find it", "Other"];
+var LENGTH = ["Too long", "About right", "Could be longer"];
+var RECOMMEND = ["Yes", "Maybe", "Not yet"];
+var TIP = "Three ways to say thanks, if you'd like: a tip, a friend you send my way, or an order down the road. No pressure on any.";
+
+// ======================= STATE =======================
+var KEY = "kx_phone_survey_v1";
+var qs = {};
+location.search.replace(/^\?/, "").split("&").forEach(function (kv) {
+  if (!kv) return; var p = kv.split("="); try { qs[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || "").replace(/\+/g, " ")) } catch (e) {}
+});
+var TEST = qs.test === "1";
+var memStore = null; // used when localStorage is blocked (private mode on some phones)
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY) } catch (e) { raw = memStore }
+  var s = null; try { s = JSON.parse(raw || "null") } catch (e) { s = null }
+  if (!s || !s.started || (Date.now() - s.started) > KEEP_DAYS * 864e5) s = fresh();
+  if (s.sent && s.step !== "thanks") s.step = "thanks";
+  return s;
+}
+function fresh() {
+  return { sid: makeId(), started: Date.now(), step: "welcome", a: {}, people: [], sent: 0, v: "" };
+}
+var saveOK = true;
+function save() {
+  var raw = JSON.stringify(S);
+  try { localStorage.setItem(KEY, raw); saveOK = true } catch (e) { memStore = raw; saveOK = false }
+}
+function makeId() {
+  var abc = "ACDEFGHJKMNPQRTUVWXY34679", out = "", r = new Uint32Array(6);
+  try { crypto.getRandomValues(r) } catch (e) { for (var i = 0; i < 6; i++) r[i] = Math.floor(Math.random() * 4294967296) }
+  for (var j = 0; j < 6; j++) out += abc[r[j] % abc.length];
+  return out;
+}
+var S = load();
+if (qs.v && /^[A-Za-z0-9-]{1,20}$/.test(qs.v)) S.v = qs.v;
+
+// ======================= HELPERS =======================
+function $(id) { return document.getElementById(id) }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] }) }
+function clean(s, max) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 300) }
+function A(k) { return S.a[k] == null ? "" : S.a[k] }
+function first() { return clean(A("first_name"), 40) }
+var app = $("app");
+
+function chips(field, opts, multi, col) {
+  var cur = S.a[field];
+  return '<div class="opts' + (col ? " col" : "") + '" role="group">' + opts.map(function (o) {
+    var on = multi ? (cur || []).indexOf(o) >= 0 : cur === o;
+    return '<button type="button" data-chip="' + esc(field) + '" data-val="' + esc(o) + '" data-multi="' + (multi ? 1 : 0) + '" aria-pressed="' + on + '">' + esc(o) + "</button>";
+  }).join("") + "</div>";
+}
+function field(f, label, type, opts) {
+  opts = opts || {};
+  var id = "f_" + f, v = esc(A(f)), ac = opts.ac ? ' autocomplete="' + opts.ac + '"' : ' autocomplete="off"';
+  var lab = '<label for="' + id + '">' + esc(label) + (opts.optional ? ' <span class="opt">(optional)</span>' : "") + "</label>";
+  if (type === "area") return lab + '<textarea id="' + id + '" data-f="' + f + '" maxlength="' + (opts.max || 600) + '"' + ac + ">" + v + "</textarea>";
+  var t = type === "tel" ? ' type="tel" inputmode="tel"' : type === "email" ? ' type="email" inputmode="email" autocapitalize="off" spellcheck="false"' :
+    type === "zip" ? ' type="text" inputmode="numeric" pattern="[0-9]*"' : ' type="text"';
+  return lab + '<input id="' + id + '" data-f="' + f + '"' + t + ac + ' maxlength="' + (opts.max || 120) + '" value="' + v + '"' + (opts.cap ? ' autocapitalize="words"' : "") + ">";
+}
+function nav(nextLabel, opts) {
+  opts = opts || {};
+  return '<div class="nav">' + (opts.noBack ? "" : '<button type="button" class="btn sec" data-act="back">Back</button>') +
+    '<button type="button" class="btn" data-act="next">' + esc(nextLabel || "Next") + "</button></div>" +
+    (opts.skip ? '<p style="text-align:center"><button type="button" class="link" data-act="skip">Skip this one</button></p>' : "");
+}
+
+// ======================= SCREENS =======================
+// Order of the customer's path. "section" shows in the top bar.
+var STEPS = [
+  { id: "welcome", section: "Welcome" },
+  { id: "name", section: "About you" },
+  { id: "contact", section: "About you", skip: true },
+  { id: "heard", section: "About you", skip: true },
+  { id: "favorite", section: "Your knives", skip: true },
+  { id: "knives", section: "Your knives", skip: true },
+  { id: "wish", section: "Your knives", skip: true },
+  { id: "people", section: "People", skip: true },
+  { id: "touch", section: "Staying in touch", skip: true },
+  { id: "fb1", section: "Help John improve", skip: true },
+  { id: "fb2", section: "Help John improve", skip: true },
+  { id: "review", section: "Send" },
+  { id: "thanks", section: "Done" }
+];
+function idx(id) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].id === id) return i; return 0 }
+
+var R = {};
+R.welcome = function () {
+  var hi = first() ? "Welcome back, " + esc(first()) + "." : "Thanks for having me over.";
+  return "<h1>" + hi + "</h1>" +
+    '<p class="msg">' + esc(PAY) + "</p>" +
+    "<p>A few questions about your visit and how I can do better. About 5 minutes. " + esc(NO_PITCH) + "</p>" +
+    '<p class="mute">Your answers stay on this phone until you tap Send at the end. Then they go by email to John, and only to John.</p>' +
+    '<h2>Common questions</h2><p class="mute">Tap a question to see the answer.</p>' +
+    FAQ.map(function (f) { return "<details><summary>" + esc(f[0]) + "</summary><p>" + esc(f[1]) + "</p></details>" }).join("") +
+    '<div class="nav"><button type="button" class="btn" data-act="next">' + (S.a.first_name ? "Pick up where I left off" : "Start") + "</button></div>" +
+    (S.a.first_name ? '<p style="text-align:center"><button type="button" class="link" data-act="restart">Not ' + esc(first()) + "? Start fresh</button></p>" : "");
+};
+R.name = function () {
+  return "<h1>What's your name?</h1>" +
+    field("first_name", "First name", "text", { ac: "given-name", cap: 1, max: 40 }) +
+    field("last_name", "Last name", "text", { ac: "family-name", cap: 1, max: 40, optional: 1 }) +
+    field("household", "Who else at home uses these knives? First names", "text", { optional: 1, max: 160 }) +
+    '<p id="err" class="warn" hidden>Please add your first name so John knows these answers are yours.</p>' +
+    nav("Next");
+};
+R.contact = function () {
+  return "<h1>Best phone, email and ZIP for follow-ups?</h1>" +
+    '<p class="mute">Helps John match your answers to your visit. Skip if John already has them.</p>' +
+    field("phone", "Phone", "tel", { ac: "tel", max: 30, optional: 1 }) +
+    field("email", "Email", "email", { ac: "email", max: 120, optional: 1 }) +
+    field("zip", "ZIP code", "zip", { ac: "postal-code", max: 10, optional: 1 }) +
+    '<p id="err" class="warn" hidden></p>' +
+    nav("Next", { skip: 1 });
+};
+R.heard = function () {
+  return "<h1>How did you first hear about John?</h1>" + chips("heard_from", HEARD, false, true) + nav("Next", { skip: 1 });
+};
+R.favorite = function () {
+  return "<h1>What's your favorite knife to use, and why?</h1>" +
+    field("favorite_knife", "Your answer", "area", { optional: 1, max: 500 }) +
+    '<p class="q">OK if John shares your answer, with your first name only?</p>' + chips("quote_ok", ["Yes, that's fine", "Please don't"]) +
+    nav("Next", { skip: 1 });
+};
+R.knives = function () {
+  return "<h1>A bit about your kitchen</h1>" +
+    '<p class="q">How often does someone cook at home?</p>' + chips("cook_freq", COOK) +
+    '<p class="q">Where do your knives live?</p>' + chips("storage", STORE) +
+    '<p class="q">Before today, when were they last sharpened?</p>' + chips("last_sharpened", LAST) +
+    nav("Next", { skip: 1 });
+};
+R.wish = function () {
+  return "<h1>Any pieces you'd love to have someday?</h1>" +
+    '<p class="mute">Tap any that catch your eye. Just a wishlist: no prices, no order.</p>' +
+    chips("wish", PIECES, true) +
+    field("wish_other", "Something else?", "text", { optional: 1, max: 200 }) +
+    nav("Next", { skip: 1 });
+};
+R.people = function () {
+  var P = S.people;
+  var cards = P.map(function (p, i) {
+    return '<div class="card person"><button type="button" class="link rm" data-rm="' + i + '" aria-label="Remove person ' + (i + 1) + '">Remove</button>' +
+      '<label for="pn' + i + '">First name</label><input id="pn' + i + '" data-p="' + i + '" data-k="name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" value="' + esc(p.name) + '">' +
+      '<p class="q">How do you know them?</p>' + pchips(i, "how", HOW) +
+      '<p class="q">Do they have Cutco?</p>' + pchips(i, "cutco", CUTCO) +
+      '<p class="q">OK if John mentions your name to them?</p>' + pchips(i, "mention", MENTION) + "</div>";
+  }).join("");
+  return "<h1>Who comes to mind who might want their knives sharpened?</h1>" +
+    '<p class="mute">Any brand, near or far. First names only. No phone numbers needed. John never contacts anyone you haven\'t said is OK.</p>' +
+    cards +
+    (P.length < 8 ? '<button type="button" class="btn sec" data-act="addp">+ Add ' + (P.length ? "another person" : "a person") + "</button>" : "") +
+    nav(P.length ? "Next" : "No one right now", { });
+};
+function pchips(i, k, opts) {
+  var cur = (S.people[i] || {})[k];
+  return '<div class="opts" role="group">' + opts.map(function (o) {
+    return '<button type="button" data-pc="' + i + '" data-k="' + k + '" data-val="' + esc(o) + '" aria-pressed="' + (cur === o) + '">' + esc(o) + "</button>";
+  }).join("") + "</div>";
+}
+R.touch = function () {
+  return "<h1>Staying in touch</h1>" +
+    '<p class="q">Want Sharp &amp; Savvy, John\'s newsletter?</p><p class="mute">Knife care, recipes and news from John. Unsubscribe anytime.</p>' + chips("newsletter", YESNO_SS) +
+    '<p class="q">Would you like to see current specials or pricing?</p><p class="mute">Only if you say yes. Otherwise, no pitch.</p>' + chips("specials", SPECIALS) +
+    '<p class="q">How would you like John to reach you about your next sharpening?</p><p class="mute">Pick any.</p>' + chips("reach", REACH, true) +
+    nav("Next", { skip: 1 });
+};
+R.fb1 = function () {
+  return "<h1>How could this be better?</h1><p class=\"mute\">Honest answers help John most. He reads every one.</p>" +
+    '<p class="q">How was today\'s visit?</p>' + chips("fb_rating", RATING) +
+    field("fb_better", "What's one thing that would have made today's visit better?", "area", { optional: 1 }) +
+    field("fb_wish", "Anything you wish John had asked, shown or explained?", "area", { optional: 1 }) +
+    nav("Next", { skip: 1 });
+};
+R.fb2 = function () {
+  return "<h1>Two more, then you're done</h1>" +
+    '<p class="q">How did finding John\'s email go?</p>' + chips("fb_found", FOUND, false, true) +
+    '<p class="q">This survey was…</p>' + chips("fb_length", LENGTH) +
+    field("fb_confusing", "Anything confusing or annoying in this survey?", "area", { optional: 1, max: 400 }) +
+    '<p class="q">Would you tell a friend about John?</p>' + chips("fb_recommend", RECOMMEND) +
+    field("fb_recommend_why", "What would make it an easy yes?", "area", { optional: 1, max: 400 }) +
+    nav("Next", { skip: 1 });
+};
+R.review = function () {
+  var groups = reviewGroups();
+  var any = groups.some(function (g) { return g.rows.length });
+  var gmail = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  return "<h1>Last step: send your answers to John</h1>" +
+    '<p>Tap <b>Send to John</b>. Your email app opens with your answers already filled in. <b>Then tap Send in your email app.</b></p>' +
+    '<button type="button" class="btn" data-act="mail">Send to John</button>' +
+    (gmail ? '<button type="button" class="btn sec" style="margin-top:10px" data-act="gmail">Use the Gmail app instead</button>' : "") +
+    '<p style="text-align:center"><button type="button" class="link" data-act="copy">Email app didn\'t open? Copy my answers</button></p>' +
+    '<div id="copybox" hidden class="card"><p>Your answers are copied. Reply to John\'s email (or write to <span class="addr">' + TO + "</span>) and paste them in.</p>" +
+    '<label for="copytext">Your answers</label><textarea id="copytext" readonly style="min-height:160px"></textarea></div>' +
+    "<h2>Check your answers</h2>" +
+    (any ? groups.map(function (g) {
+      if (!g.rows.length) return "";
+      return '<div class="rv"><h3>' + esc(g.title) + ' <button type="button" class="link" data-go="' + g.step + '">Edit</button></h3><dl>' +
+        g.rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>" }).join("") + "</dl></div>";
+    }).join("") : '<p class="mute">No answers yet. That\'s OK, or tap Back to add some.</p>') +
+    '<div class="nav"><button type="button" class="btn sec" data-act="back">Back</button></div>';
+};
+R.thanks = function () {
+  var fn = first();
+  return "<h1>Thank you" + (fn ? ", " + esc(fn) : "") + "!</h1>" +
+    (S.sent ? '<p class="ok">If your email app opened, make sure you tapped <b>Send</b> there. John gets your answers once that email goes out.</p>' : "") +
+    '<p class="msg">' + esc(TIP) + "</p>" +
+    "<p>Know someone whose knives need sharpening? They can see upcoming dates at <b>book.kniferx.co</b>.</p>" +
+    '<button type="button" class="btn sec" style="margin-top:18px" data-go="review">Email didn\'t go out? Send again</button>' +
+    '<h2>Done on this phone?</h2>' +
+    '<button type="button" class="btn sec" data-act="restart">Start fresh for someone else at home</button>' +
+    '<p style="text-align:center"><button type="button" class="link" data-act="wipe">Clear my answers from this phone</button></p>';
+};
+
+// ======================= ANSWERS AS TEXT (also what John's importer reads) =======================
+function list(v) { return (v || []).join(", ") }
+function reviewGroups() {
+  var a = S.a, g = [];
+  function rows(pairs) { return pairs.filter(function (p) { return clean(p[1]) }).map(function (p) { return [p[0], clean(p[1], 600)] }) }
+  g.push({ title: "About you", step: "name", rows: rows([
+    ["First name", a.first_name], ["Last name", a.last_name], ["Who else uses the knives", a.household],
+    ["Phone", a.phone], ["Email", a.email], ["ZIP", a.zip], ["Heard about John", a.heard_from]]) });
+  g.push({ title: "Your knives", step: "favorite", rows: rows([
+    ["Favorite knife", a.favorite_knife], ["OK to share (first name only)", a.quote_ok], ["Cooks at home", a.cook_freq],
+    ["Knives live in", a.storage], ["Last sharpened before today", a.last_sharpened], ["Wishlist", list(a.wish)], ["Wishlist other", a.wish_other]]) });
+  var ppl = S.people.filter(function (p) { return clean(p.name) }).map(function (p, i) {
+    return ["Person " + (i + 1), [clean(p.name, 40), p.how || "how known: -", p.cutco || "Cutco: -", "Mention my name: " + (p.mention || "-")].join(" | ")];
+  });
+  g.push({ title: "People", step: "people", rows: ppl });
+  g.push({ title: "Staying in touch", step: "touch", rows: rows([
+    ["Newsletter", a.newsletter], ["Specials or pricing", a.specials], ["Reach me by", list(a.reach)]]) });
+  g.push({ title: "How could this be better?", step: "fb1", rows: rows([
+    ["Visit rating", a.fb_rating], ["Would have made it better", a.fb_better], ["Wish John had asked or shown", a.fb_wish],
+    ["Finding the email", a.fb_found], ["Survey length", a.fb_length], ["Confusing or annoying", a.fb_confusing],
+    ["Tell a friend", a.fb_recommend], ["Easy yes would take", a.fb_recommend_why]]) });
+  return g;
+}
+function answersText() {
+  var out = ["Hi John, here are my visit survey answers.", ""];
+  reviewGroups().forEach(function (g) {
+    if (!g.rows.length) return;
+    out.push("== " + g.title + " ==");
+    g.rows.forEach(function (r) { out.push(r[0] + ": " + r[1]) });
+    out.push("");
+  });
+  var d = new Date();
+  out.push("--");
+  out.push("Survey id: " + S.sid + (S.v ? " | Visit code: " + S.v : "") + " | " + VERSION + (TEST ? " | TEST" : ""));
+  out.push("Filled in: " + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()));
+  return out.join("\n");
+}
+function pad(n) { return (n < 10 ? "0" : "") + n }
+function subject() {
+  var n = [first(), clean(A("last_name"), 40)].filter(Boolean).join(" ");
+  return (TEST ? "[TEST] " : "") + "Visit survey answers" + (n ? " from " + n : "");
+}
+
+// ======================= NAV + EVENTS =======================
+function readInputs() {
+  var els = app.querySelectorAll("[data-f]");
+  for (var i = 0; i < els.length; i++) S.a[els[i].getAttribute("data-f")] = els[i].value;
+  var ps = app.querySelectorAll("[data-p]");
+  for (var j = 0; j < ps.length; j++) { var p = S.people[+ps[j].getAttribute("data-p")]; if (p) p[ps[j].getAttribute("data-k")] = ps[j].value }
+  save();
+}
+function validate(id) {
+  var err = $("err");
+  if (id === "name" && !clean(A("first_name"))) { err.hidden = false; $("f_first_name").focus(); return false }
+  if (id === "contact") {
+    var e = clean(A("email")), ph = String(A("phone")).replace(/\D/g, ""), z = clean(A("zip")), msg = "";
+    if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) msg = "That email looks incomplete. Fix it, or clear it to skip.";
+    else if (ph && (ph.length < 10 || ph.length > 11)) msg = "That phone number looks short. Please use all 10 digits, or clear it to skip.";
+    else if (z && !/^\d{5}(-?\d{4})?$/.test(z)) msg = "ZIP codes are 5 digits. Fix it, or clear it to skip.";
+    if (msg) { err.textContent = msg; err.hidden = false; return false }
+  }
+  return true;
+}
+var lastGo = 0;
+function go(id, push) {
+  lastGo = Date.now();
+  S.step = id; save();
+  if (push !== false) { try { history.pushState({ step: id }, "", location.search + "#" + id) } catch (e) {} }
+  render();
+  window.scrollTo(0, 0);
+  try { app.focus({ preventScroll: true }) } catch (e) { app.focus() }
+}
+function next() {
+  var i = idx(S.step);
+  readInputs();
+  if (!validate(S.step)) return;
+  if (S.step === "people") S.people = S.people.filter(function (p) { return clean(p.name) || p.how || p.cutco || p.mention });
+  go(STEPS[Math.min(i + 1, STEPS.length - 1)].id);
+}
+function back() { readInputs(); var i = idx(S.step); go(STEPS[Math.max(i - 1, 0)].id) }
+
+function render() {
+  $("testbar").hidden = !TEST;
+  var i = idx(S.step), st = STEPS[i], total = STEPS.length - 2; // welcome and thanks don't count
+  var n = Math.min(Math.max(i, 1), total);
+  $("stepinfo").textContent = st.id === "welcome" ? "About 5 minutes" : st.id === "thanks" ? "Done" : st.section + " · " + n + " of " + total;
+  $("prog").style.width = (st.id === "thanks" ? 100 : Math.round(100 * Math.max(i - 1, 0) / total)) + "%";
+  app.innerHTML = R[st.id]() + (saveOK ? "" : '<p class="warn">This phone isn\'t saving your answers (private browsing?). Please finish in one go.</p>') +
+    '<p class="foot">John Abbatacola · KnifeRX · answers go only to John</p>';
+  var h = app.querySelector("h1"); if (h) document.title = h.textContent + " · Visit survey";
+}
+
+app.addEventListener("click", function (ev) {
+  var t = ev.target.closest ? ev.target.closest("button") : null;
+  if (!t) return;
+  if (Date.now() - lastGo < 350 && t.getAttribute("data-act")) return; // ignore double taps right after a screen change
+  var act = t.getAttribute("data-act");
+  if (t.hasAttribute("data-chip")) {
+    readInputs();
+    var f = t.getAttribute("data-chip"), v = t.getAttribute("data-val");
+    if (t.getAttribute("data-multi") === "1") {
+      var arr = (S.a[f] || []).slice(), k = arr.indexOf(v);
+      if (k >= 0) arr.splice(k, 1); else arr.push(v);
+      S.a[f] = arr;
+      t.setAttribute("aria-pressed", k < 0);
+    } else {
+      S.a[f] = S.a[f] === v ? "" : v; // tap again to undo
+      var sib = t.parentNode.querySelectorAll("button");
+      for (var i = 0; i < sib.length; i++) sib[i].setAttribute("aria-pressed", sib[i] === t && S.a[f] === v);
+    }
+    save(); return;
+  }
+  if (t.hasAttribute("data-pc")) {
+    readInputs();
+    var p = S.people[+t.getAttribute("data-pc")], key = t.getAttribute("data-k"), val = t.getAttribute("data-val");
+    p[key] = p[key] === val ? "" : val;
+    var sb = t.parentNode.querySelectorAll("button");
+    for (var j = 0; j < sb.length; j++) sb[j].setAttribute("aria-pressed", sb[j] === t && p[key] === val);
+    save(); return;
+  }
+  if (t.hasAttribute("data-rm")) { readInputs(); S.people.splice(+t.getAttribute("data-rm"), 1); save(); render(); return }
+  if (t.hasAttribute("data-go")) { go(t.getAttribute("data-go")); return }
+  if (act === "next") return next();
+  if (act === "skip") {
+    // Skip keeps anything already typed on other screens, but clears nothing here either: it just moves on.
+    var i2 = idx(S.step); readInputs(); go(STEPS[i2 + 1].id); return;
+  }
+  if (act === "back") return back();
+  if (act === "addp") {
+    readInputs(); S.people.push({ name: "", how: "", cutco: "", mention: "" }); save(); render();
+    var ins = app.querySelectorAll("[data-k=name]"); if (ins.length) ins[ins.length - 1].focus();
+    return;
+  }
+  if (act === "mail" || act === "gmail") { send(act); return }
+  if (act === "copy") { copyAnswers(); return }
+  if (act === "restart") {
+    if (S.a.first_name && S.step === "welcome" && !confirm("Start a new survey? The answers on this phone for " + first() + " will be cleared.")) return;
+    S = fresh(); if (qs.v) S.v = qs.v; save(); go("welcome"); return;
+  }
+  if (act === "wipe") {
+    if (!confirm("Clear your answers from this phone? (Anything you already sent to John stays with John.)")) return;
+    try { localStorage.removeItem(KEY) } catch (e) {}
+    memStore = null; S = fresh(); go("welcome");
+    app.insertAdjacentHTML("afterbegin", '<p class="ok">Cleared. Nothing from your survey is left on this phone.</p>');
+    return;
+  }
+});
+app.addEventListener("input", function () { readInputs() });
+window.addEventListener("popstate", function (e) {
+  var id = (e.state && e.state.step) || (location.hash || "").slice(1) || "welcome";
+  if (!R[id]) id = "welcome";
+  readInputs(); S.step = id; save(); render(); window.scrollTo(0, 0);
+});
+
+function send(how) {
+  readInputs();
+  var body = answersText(), subj = subject();
+  postForm(body);
+  S.sent = Date.now(); S.step = "thanks"; save();
+  var url;
+  if (how === "gmail") url = "googlegmail:///co?to=" + encodeURIComponent(TO) + "&subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+  else url = "mailto:" + TO + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+  window.__lastMailto = url; // used by the automated test
+  try { history.pushState({ step: "thanks" }, "", location.search + "#thanks") } catch (e) {}
+  render(); window.scrollTo(0, 0);
+  if (!window.__noNavigate) window.location.href = url;
+}
+function postForm(body) {
+  if (!FORM.url) return;
+  try {
+    var ifr = document.createElement("iframe"); ifr.name = "kxsink"; ifr.hidden = true; document.body.appendChild(ifr);
+    var f = document.createElement("form"); f.method = "POST"; f.action = FORM.url; f.target = "kxsink"; f.hidden = true;
+    [[FORM.sid, S.sid], [FORM.code, (S.v || "") + (TEST ? " TEST" : "")], [FORM.answers, body]].forEach(function (p) {
+      if (!p[0]) return; var i = document.createElement("input"); i.type = "hidden"; i.name = p[0]; i.value = p[1]; f.appendChild(i);
+    });
+    document.body.appendChild(f); f.submit();
+    S.formPosted = Date.now();
+  } catch (e) {}
+}
+function copyAnswers() {
+  readInputs();
+  var text = "To: " + TO + "\nSubject: " + subject() + "\n\n" + answersText();
+  var box = $("copybox"), ta = $("copytext");
+  box.hidden = false; ta.value = text;
+  function fallback() { ta.focus(); ta.select(); try { document.execCommand("copy") } catch (e) {} }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () {}, fallback); else fallback();
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Start: respect a #step in the URL only if it's a real step (e.g. after a reload).
+var h0 = (location.hash || "").slice(1);
+if (h0 && R[h0] && !S.sent) S.step = h0;
+try { history.replaceState({ step: S.step }, "", location.search + "#" + S.step) } catch (e) {}
+render();
+window.__kx = { state: function () { return S }, text: answersText, subject: subject };
+})();
+</script>
+</body>
+</html>
