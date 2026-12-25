@@ -17,8 +17,8 @@
     price: {
       // PRICE TEST (John 12/24, decision 152): $5-a-knife version for the first 2 weeks (to ~1/7); then test "$44 for the visit".
       anyBrand: "Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
-      cutcoOnly: "Cutco Cutlery is covered by the Forever Guarantee if you already own that brand.",
-      cutcoPlus: "Cutco Cutlery is covered by the Forever Guarantee if you already own that brand. Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
+      cutcoOnly: "Any Cutco knives are already covered by the Forever Guarantee.",
+      cutcoPlus: "Any Cutco knives are already covered by the Forever Guarantee. Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
       farCutco: "Your Cutco guarantee also covers sharpening by mail. Leave your email and we'll send you the steps."
     }
   };
