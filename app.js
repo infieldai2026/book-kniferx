@@ -10,7 +10,7 @@
       // Option A (recommended): a Google Form owned by the business account.
       // Fill in the form's formResponse URL and entry IDs; leave blank to use the email fallback.
       googleFormAction: "",            // e.g. "https://docs.google.com/forms/d/e/<ID>/formResponse"
-      fields: { email: "", name: "", zip: "", area: "", brands: "", reason: "" }, // e.g. "entry.123456"
+      fields: { email: "", name: "", zip: "", area: "", brands: "", count: "", reason: "" }, // e.g. "entry.123456"
       // Option B (fallback, works today): opens the visitor's own email app, addressed to the business inbox.
       mailto: "jake@kniferx.co"
     },
@@ -27,7 +27,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(window.location.search);
 
-  var state = { brands: [], zip: "", bucket: "", area: "", areaName: "", dates: [], opt: "me" };
+  var state = { brands: [], count: "", zip: "", bucket: "", area: "", areaName: "", dates: [], opt: "me" };
 
   /* ---------- dates ---------- */
   function todayCentral() {
@@ -70,6 +70,18 @@
     var el = $("price");
     el.textContent = line;
     el.hidden = !line;
+    // Knife-count range (decision 154): other brands only; hidden when only Cutco is ticked; never shows a dollar total.
+    var cw = $("count-wrap");
+    if (cw) {
+      var showCount = state.brands.length > 0 && others > 0;
+      cw.hidden = !showCount;
+      $("count-label").textContent = hasCutco ? "About how many of your other-brand knives would you like sharpened?"
+                                              : "About how many knives would you like sharpened?";
+      if (!showCount) {
+        state.count = "";
+        document.querySelectorAll('input[name="count"]').forEach(function (r) { r.checked = false; });
+      }
+    }
     if (state.bucket) renderZip();
     renderSummary();
   }
@@ -208,6 +220,7 @@
     if (state.opt === "other" || !when) items.push("Pick any open time.");
     else items.push("Pick a time on <strong>" + esc(when) + "</strong>.");
     if (state.brands.length) items.push("Knife brands: <strong>" + esc(state.brands.join(", ")) + "</strong>");
+    if (state.count) items.push("About how many knives: <strong>" + esc(state.count) + "</strong>");
     var c = codeText();
     if (c) items.push("Who sent you?: <strong>" + esc(c) + "</strong>");
     items.push("Use the home address where the knives are" + (state.zip ? " (ZIP " + esc(state.zip) + ")" : "") + ".");
@@ -217,6 +230,7 @@
   function copyAnswers() {
     var lines = [];
     if (state.brands.length) lines.push("Knife brands: " + state.brands.join(", "));
+    if (state.count) lines.push("About how many knives: " + state.count);
     var c = codeText();
     if (c) lines.push("Who sent you?: " + c);
     var text = lines.join("\n") || "Knife brands: ";
@@ -250,7 +264,7 @@
       var fd = new FormData();
       var put = function (k, v) { if (wl.fields[k]) fd.append(wl.fields[k], v); };
       put("email", email); put("name", name); put("zip", state.zip); put("area", areaLabel);
-      put("brands", state.brands.join(", ")); put("reason", state.waitReason || "");
+      put("brands", state.brands.join(", ")); put("count", state.count); put("reason", state.waitReason || "");
       fetch(wl.googleFormAction, { method: "POST", mode: "no-cors", body: fd }).then(function () {
         st.textContent = "Thanks. You're on the list. We'll email you when we're in your area.";
         st.className = "result ok";
@@ -262,7 +276,8 @@
       var subject = "KnifeRX: tell me when you're in " + (state.zip || "my area");
       var body = "Please email me when you're next in my area.\n\n" +
         "Name: " + (name || "") + "\nEmail: " + email + "\nZIP: " + (state.zip || "") +
-        "\nKnife brands: " + state.brands.join(", ") + "\n";
+        "\nKnife brands: " + state.brands.join(", ") +
+        (state.count ? "\nAbout how many knives: " + state.count : "") + "\n";
       window.location.href = "mailto:" + wl.mailto + "?subject=" + encodeURIComponent(subject) +
         "&body=" + encodeURIComponent(body);
       st.textContent = "Your email app should open with a short note. Send it and you're on the list.";
@@ -279,6 +294,9 @@
   /* ---------- wire up ---------- */
   document.querySelectorAll('input[name="brand"]').forEach(function (el) {
     el.addEventListener("change", readBrands);
+  });
+  document.querySelectorAll('input[name="count"]').forEach(function (el) {
+    el.addEventListener("change", function () { state.count = el.value; renderSummary(); });
   });
   $("zip").addEventListener("input", function () {
     var z = $("zip").value.replace(/\D/g, "");

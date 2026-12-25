@@ -42,6 +42,16 @@
         <label><input type="checkbox" name="brand" value="Cutco"> Cutco</label>
       </div>
       <p class="price" id="price" aria-live="polite" hidden></p>
+      <div id="count-wrap" hidden>
+        <p class="hint" id="count-label">About how many knives would you like sharpened?</p>
+        <div class="checks" role="radiogroup" aria-labelledby="count-label">
+          <label><input type="radio" name="count" value="1-5"> 1&ndash;5</label>
+          <label><input type="radio" name="count" value="6-10"> 6&ndash;10</label>
+          <label><input type="radio" name="count" value="11-20"> 11&ndash;20</label>
+          <label><input type="radio" name="count" value="20+"> 20+</label>
+          <label><input type="radio" name="count" value="Not sure"> Not sure</label>
+        </div>
+      </div>
     </fieldset>
 
     <!-- Step 2: ZIP -->
