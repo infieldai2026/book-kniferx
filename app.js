@@ -356,7 +356,15 @@
     } else {
       var body = Object.keys(r).filter(function (k) { return k !== "hp"; }).map(function (k) { return k + ": " + r[k]; }).join("\n");
       window.location.href = "mailto:" + CONFIG.waitlist.mailto + "?subject=" + encodeURIComponent("Visit request: " + r.area + " " + r.date) + "&body=" + encodeURIComponent(body);
-      done();
+      st.innerHTML = "<strong>Almost done:</strong> your email app should open with your request filled in. Press <strong>Send</strong> to finish. " +
+        "If nothing opened, copy your request and email it to " + esc(CONFIG.waitlist.mailto) + ". <button type=\"button\" id=\"rq-copy\" class=\"btn ghost small\">Copy my request</button>";
+      st.className = "result warn";
+      var cp = $("rq-copy");
+      if (cp) cp.addEventListener("click", function () {
+        var t = "Visit request: " + r.area + " " + r.date + "\n" + body;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { cp.textContent = "Copied"; }, function () { fallbackCopy(t); cp.textContent = "Copied"; });
+        else { fallbackCopy(t); cp.textContent = "Copied"; }
+      });
     }
   }
 
