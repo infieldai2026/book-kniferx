@@ -82,7 +82,6 @@
     if (!T || !box) return;
     var today = todayCentral();
     var all = nextBlocks(T, today, 12);
-    var poss = possibleDates(T, today);
     var html = "";
     if (all.length) {
       html += "<p><strong>Next time we're here:</strong> " + esc(fmtBlock(all[0])) + "</p>";
@@ -91,8 +90,6 @@
     } else {
       html += "<p>New dates for this area are coming soon.</p>";
     }
-    if (poss.length) html += "<p class=\"hint\">Possible extra day" + (poss.length > 1 ? "s" : "") + " (not confirmed yet): " +
-      poss.map(function (t) { return esc(fmtPossible(t)); }).join("; ") + ". Leave your email below and we'll tell you first.</p>";
     html += "<p class=\"hint\">Bookmark this page: it always shows when we're back.</p>";
     box.innerHTML = html;
   }
@@ -159,8 +156,6 @@
         var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
           esc(fmtBlock(state.dates[0])) + "</strong>.";
         if (state.dates[1]) html += " Next time after that: " + esc(fmtBlock(state.dates[1])) + ".";
-        var pz = possibleDates(state.area, todayCentral());
-        if (pz.length) html += " Possible extra day (not confirmed yet): " + esc(fmtPossible(pz[0])) + ".";
         if (state.area !== T && territoryUrl(state.area))
           html += " <a href=\"" + esc(territoryUrl(state.area)) + "\">See every date for " + esc(state.areaName) + "</a> (share that page with neighbors).";
         res.innerHTML = html;
