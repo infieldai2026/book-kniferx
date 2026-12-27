@@ -79,6 +79,10 @@
     if (rc) q.push("r=" + encodeURIComponent(rc));
     return u + (q.length ? "?" + q.join("&") : "");
   }
+  function farNote(areaId) {                    // far areas (#175b): the 3-visit line, from route-data.js
+    var f = (R.far_areas || {})[areaId];
+    return (f && f.note) || "";
+  }
   function renderTerritory() {
     var box = $("territory-dates");
     if (!T || !box) return;
@@ -87,6 +91,7 @@
     var html = "";
     if (all.length) {
       html += "<p><strong>Next time we're here:</strong> " + esc(fmtBlock(all[0])) + "</p>";
+      if (farNote(T)) html += "<p>" + esc(farNote(T)) + "</p>";
     } else {
       html += "<p>We've been through this area this round. Leave your email and we'll tell you when new dates open.</p>";
     }
@@ -156,6 +161,7 @@
       if (state.dates.length) {
         var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
           esc(fmtBlock(state.dates[0])) + "</strong>.";
+        if (farNote(state.area)) html += " " + esc(farNote(state.area));
         if (state.area !== T && territoryUrl(state.area))
           html += " <a href=\"" + esc(territoryUrl(state.area)) + "\">See every date for " + esc(state.areaName) + "</a> (share that page with neighbors).";
         res.innerHTML = html;
