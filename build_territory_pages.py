@@ -9,7 +9,7 @@ SLUG = {"1": "west-loop-southwest-houston", "2": "east-houston", "3": "south-hou
         "8": "pasadena-deer-park-clear-lake", "17": "sugar-land-missouri-city", "19": "pearland-alvin",
         "20": "north-houston", "21": "humble-kingwood", "22": "spring", "23": "woodlands-magnolia-tomball",
         "24": "conroe-montgomery", "25": "league-city-texas-city", "WEST": "katy-fulshear-richmond",
-        "NW": "cypress-northwest-houston"}
+        "NW": "cypress-northwest-houston", "LJ": "lake-jackson-clute-angleton"}
 src = open(os.path.join(ROOT, "route-data.js")).read()
 route = json.loads(re.search(r"window\.KRX_ROUTE\s*=\s*(\{.*\});", src, re.S).group(1))
 missing = set(route["areas"]) - set(SLUG)
