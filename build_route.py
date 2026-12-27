@@ -1,31 +1,71 @@
 #!/usr/bin/env python3
 """Single-day route (decisions #174-175, 12/26). One territory per visit day, each day next to the day before.
-Visit days: Mon, Wed, Thu, Fri, Sat (Tue = calls/rest, Sun = catch-up). Each round = the 15-stop ring + 1 flex
+Visit days: Mon, Wed, Thu, Fri, Sat (Tue = calls/rest, Sun = catch-up). Each round = the 15-stop ring + 1 end-of-round
 day, so every territory moves one visit day later each round (Tuesday this round -> Wednesday next, etc.).
-    python3 build_route.py   # rewrites "blocks" in route-data.js, then run build_territory_pages.py
+The end-of-round day goes to a far area (#175b: far trips toward the end of each round; 3 visits make the day).
+    python3 build_route.py   # rewrites "areas", "zips" and "blocks" in route-data.js, then run build_territory_pages.py
 """
 import datetime as dt, json, os, re
 ROOT = os.path.dirname(os.path.abspath(__file__))
 RING = ["22", "20", "NW", "WEST", "17", "3", "1", "2", "8", "19", "25", "4", "21", "24", "23"]  # Spring, N Houston, Cypress, Katy, Sugar Land, S Houston, W Loop, E Houston, Pasadena, Pearland, League City, Baytown, Humble, Conroe, Woodlands
-FLEX = "FLEX"          # flex / far-trip day: not shown on any page
+# End-of-round day, one far area per round in turn (#175b). Empty list = plain flex day (not shown on any page).
+# 12/26 CoS: Lake Jackson takes it (all 3 advisors: ~24 leads, 103 min from Cypress, not a ring stop; this slot moves no other date).
+FAR_ROTATION = ["LJ"]
+FAR_MIN_VISITS = 3     # #175b: 3 appointments make a far day worth it
+# Page line per far area ({date} = its next date, e.g. "Wed 1/20"). CMO B6 12/26, audience-advocate read; Sunday-only version
+# (CoS: no early go/no-go, no Pearland slots used). Pearland version is in book-kniferx PR #5 if John prefers it.
+FAR_NOTES = {"LJ": "{date} is a longer trip for us, so it goes ahead once 3 visits are booked in this area. If fewer book, "
+                   "we'll call you and still come to your home on a Sunday. Know a neighbor with knives to sharpen? Send them this page."}
+FLEX = "FLEX"
 START = dt.date(2026, 12, 30)
 ROUNDS = 1   # John 12/26: this round only (in-home test); no return dates yet
 OFF = {dt.date(2027, 1, 5)}   # court date (also a Tuesday)
 VISIT_WEEKDAYS = {0, 2, 3, 4, 5}
-seq = (RING + [FLEX]) * ROUNDS
+
+# John's "Zip Codes Breakdown" sheet, 3 extra tabs (12/26 ~7:55 PM). Newest tab wins; other ZIPs keep their area.
+AREA_NAMES = {"LJ": "Lake Jackson, Clute and Angleton"}
+ZIP_MOVES = {}
+for z in ["77008", "77055", "77024", "77063", "77074", "77096", "77057", "77056", "77007", "77081", "77401", "77019", "77027",
+          "77098", "77006", "77002", "77003", "77023", "77004", "77021", "77030", "77054", "77025", "77005", "77046"]:
+    ZIP_MOVES[z] = "1"        # tab "NEW | Southwest Houston" = Area 1 redraw (6 from S Houston, 1 from E Houston)
+ZIP_MOVES["77550"] = "25"     # tab "Area 9 | Galveston": 12 of 13 already Area 25; the island joins it
+for z in ["77431", "77486", "77534", "77566", "77531", "77541", "77422", "77414", "77480", "77468", "77482", "77420",
+          "77444", "77430", "77515"]:
+    ZIP_MOVES[z] = "LJ"       # tab "Area 10 | Lake Jackson"; 77461 Needville stays in Sugar Land 17 (nearer)
+
+p = os.path.join(ROOT, "route-data.js"); s = open(p).read()
+route = json.loads(re.search(r"window\.KRX_ROUTE\s*=\s*(\{.*\});", s, re.S).group(1))
+route.pop("tentative", None)
+route["areas"].update(AREA_NAMES)
+route["zips"].update(ZIP_MOVES)
+
+seq = []
+for r in range(ROUNDS):
+    seq += RING + [FAR_ROTATION[r % len(FAR_ROTATION)] if FAR_ROTATION else FLEX]
 days, d = [], START
 for area in seq:
     while d.weekday() not in VISIT_WEEKDAYS or d in OFF:
         d += dt.timedelta(days=1)
     days.append((d, area)); d += dt.timedelta(days=1)
-p = os.path.join(ROOT, "route-data.js"); s = open(p).read()
-route = json.loads(re.search(r"window\.KRX_ROUTE\s*=\s*(\{.*\});", s, re.S).group(1))
-route.pop("tentative", None)
-route["blocks"] = [{"start": x.isoformat(), "end": x.isoformat(), "areas": [a]} for x, a in days if a != FLEX]
+
+# Guards: the build stops instead of shipping a broken route.
+assert route["zips"]["77461"] == "17", "Needville must stay in Sugar Land 17"
+for a in set(seq) - {FLEX}:
+    assert a in route["areas"], "no name for area %s" % a
+    assert a in route["zips"].values(), "area %s has no ZIPs" % a
+for a, d0 in [("22", "2026-12-30"), ("20", "2026-12-31"), ("NW", "2027-01-01"), ("WEST", "2027-01-02"), ("17", "2027-01-04"),
+              ("3", "2027-01-06"), ("1", "2027-01-07"), ("2", "2027-01-08"), ("8", "2027-01-09"), ("19", "2027-01-11")]:
+    assert (dt.date.fromisoformat(d0), a) in days, "posted date moved: %s %s (John quotes these on calls)" % (a, d0)
+
+route["blocks"] = [dict({"start": x.isoformat(), "end": x.isoformat(), "areas": [a]}, **({"far": True} if a in FAR_ROTATION else {}))
+                   for x, a in days if a != FLEX]
 route["flex_days"] = [x.isoformat() for x, a in days if a == FLEX]
+def short(x): return "%s %d/%d" % (x.strftime("%a"), x.month, x.day)
+route["far_areas"] = {a: dict({"min_visits": FAR_MIN_VISITS}, **({"note": FAR_NOTES[a].replace("{date}", short(next(x for x, b in days if b == a)))} if a in FAR_NOTES else {}))
+                      for a in FAR_ROTATION}
 route["last_block"] = route["blocks"][-1]["end"]
-route["generated_from"] = "build_route.py (single-day ring, decisions 174-175, 12/26)"
-open(p, "w").write("/* Generated by build_route.py. Do not hand-edit: change RING/START/OFF there and re-run. */\nwindow.KRX_ROUTE = %s;\n" % json.dumps(route))
+route["generated_from"] = "build_route.py (single-day ring + far end-of-round day, decisions 174-175, 12/26)"
+open(p, "w").write("/* Generated by build_route.py. Do not hand-edit: change RING/FAR_ROTATION/ZIP_MOVES/START/OFF there and re-run. */\nwindow.KRX_ROUTE = %s;\n" % json.dumps(route))
 for x, a in days[:20]:
-    print(x.strftime("%a %m/%d"), route["areas"].get(a, "flex / far trip"))
+    print(x.strftime("%a %m/%d"), route["areas"].get(a, "flex"))
 print("...", len(route["blocks"]), "visit days through", route["last_block"])
