@@ -24,7 +24,7 @@ function doPost(e) {
     var sh = sheet();
     var count = countForDate(sh, r.date);
     var full = count >= CONFIG.maxPerDay;
-    sh.appendRow([new Date(), r.date, r.area, r.times, r.name, r.phone, r.email, r.address, r.zip, r.brands, r.count,
+    sh.appendRow([new Date(), "'" + r.date, r.area, r.times, r.name, r.phone, r.email, r.address, r.zip, r.brands, r.count,
                   r.referral, r.ownerHome, r.option, full ? 'OVER CAP: call to move' : '', '']);
     if (props().getProperty('PAUSED') === 'yes') return out('ok');
     var res = toClose(r, full);
@@ -58,7 +58,11 @@ function toClose(r, full) {
 
 function countForDate(sh, date) {
   var vals = sh.getRange(1, 2, Math.max(sh.getLastRow(), 1), 1).getValues(), n = 0;
-  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === date) n++;
+  for (var i = 0; i < vals.length; i++) {
+    var v = vals[i][0];
+    if (v instanceof Date) v = Utilities.formatDate(v, 'America/Chicago', 'yyyy-MM-dd');
+    if (String(v) === date) n++;
+  }
   return n;
 }
 function sheet() {
