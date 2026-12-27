@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnifeRX · Knife sharpening in League City and Texas City</title>
+<meta name="description" content="KnifeRX sharpens kitchen knives at your home in League City and Texas City. Any brand. See the next dates we are in your neighborhood.">
+<meta name="theme-color" content="#1f2a33">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the form</a>
+<header class="top">
+  <div class="wrap"><span class="mark" aria-label="KnifeRX">Knife<b>RX</b></span></div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="hero">
+    <h1>Knife sharpening in League City and Texas City</h1>
+    <p class="lead">Any brand. We come to you in the Houston area and sharpen your kitchen knives right there.</p>
+  </section>
+  <section class="card" id="territory-dates" aria-live="polite"></section>
+  <p class="hint">Areas: ZIP codes 77510, 77517, 77518, 77539, 77551, 77554, 77563, 77565, 77568, 77573, 77574, 77590, 77591. <a href="../">Somewhere else? Check another ZIP.</a></p>
+
+  <noscript>
+    <p class="card">This page needs JavaScript for the ZIP check. You can still
+    <a href="https://calendar.google.com/calendar/appointments/schedules/AcZssZ1xQvDmAf28rh3KDc3yuyj_DsErPGTf3tzVY7uQPOiMDqD1Jn6IRu_XXEWVNyvfl5Lv8NlLy71c">pick a time on our booking page</a>.</p>
+  </noscript>
+
+  <form id="flow" class="flow" novalidate>
+    <!-- Step 1: brands -->
+    <fieldset class="card step" id="step-brands">
+      <legend><span class="num">1</span> Which knives do you have?</legend>
+      <p class="hint" id="brands-hint">Check all that apply. Any brand is fine.</p>
+      <div class="checks" aria-describedby="brands-hint">
+        <label><input type="checkbox" name="brand" value="Wusthof"> Wüsthof</label>
+        <label><input type="checkbox" name="brand" value="Henckels / Zwilling"> Henckels / Zwilling</label>
+        <label><input type="checkbox" name="brand" value="Shun"> Shun</label>
+        <label><input type="checkbox" name="brand" value="Global"> Global</label>
+        <label><input type="checkbox" name="brand" value="Victorinox"> Victorinox</label>
+        <label><input type="checkbox" name="brand" value="Chicago Cutlery"> Chicago Cutlery</label>
+        <label><input type="checkbox" name="brand" value="Store brand / no name"> Store brand or no name</label>
+        <label><input type="checkbox" name="brand" value="Other / not sure"> Other or not sure</label>
+        <label><input type="checkbox" name="brand" value="Cutco"> Cutco</label>
+      </div>
+      <p class="price" id="price" aria-live="polite" hidden></p>
+      <div id="count-wrap" hidden>
+        <p class="hint" id="count-label">About how many knives would you like sharpened?</p>
+        <div class="checks" role="radiogroup" aria-labelledby="count-label">
+          <label><input type="radio" name="count" value="1-5"> 1&ndash;5</label>
+          <label><input type="radio" name="count" value="6-10"> 6&ndash;10</label>
+          <label><input type="radio" name="count" value="11-20"> 11&ndash;20</label>
+          <label><input type="radio" name="count" value="20+"> 20+</label>
+          <label><input type="radio" name="count" value="Not sure"> Not sure</label>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Step 2: ZIP -->
+    <fieldset class="card step" id="step-zip">
+      <legend><span class="num">2</span> What's your ZIP code?</legend>
+      <p class="hint" id="zip-hint">So we only show days we're in your neighborhood. For a gift, use their ZIP.</p>
+      <div class="row">
+        <label class="sr" for="zip">ZIP code</label>
+        <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+               maxlength="5" pattern="[0-9]{5}" placeholder="e.g. 77494" aria-describedby="zip-hint zip-result">
+        <button type="button" id="zip-check" class="btn ghost">Check</button>
+      </div>
+      <div id="zip-result" class="result" aria-live="polite"></div>
+    </fieldset>
+
+    <!-- Out of area / later: email only -->
+    <section class="card step" id="step-waitlist" hidden aria-labelledby="waitlist-title">
+      <h2 id="waitlist-title">We'll tell you when we're there</h2>
+      <p class="purpose" id="waitlist-purpose">We'll use your email only to tell you when we're coming to your area. No texts, and we never share it.</p>
+      <label for="wl-name">First name <span class="opt">(optional)</span></label>
+      <input id="wl-name" type="text" autocomplete="given-name">
+      <label for="wl-email">Email</label>
+      <input id="wl-email" type="email" autocomplete="email" required aria-describedby="waitlist-purpose">
+      <button type="button" id="wl-send" class="btn">Tell me when you're in my area</button>
+      <p id="wl-status" class="result" aria-live="polite"></p>
+    </section>
+
+    <!-- Step 3: options (near only) -->
+    <fieldset class="card step" id="step-options" hidden>
+      <legend><span class="num">3</span> What would you like to do?</legend>
+      <div class="radios">
+        <label><input type="radio" name="opt" value="me" checked> Book a visit for me</label>
+        <label><input type="radio" name="opt" value="friend"> Join a friend's visit</label>
+        <label><input type="radio" name="opt" value="other"> None of these dates work</label>
+        <label><input type="radio" name="opt" value="later"> Contact me later</label>
+        <label><input type="radio" name="opt" value="gift"> Give a visit as a gift</label>
+      </div>
+      <div id="opt-detail" class="detail" aria-live="polite"></div>
+    </fieldset>
+
+    <!-- Step 4: code + hand-off -->
+    <section class="card step" id="step-book" hidden aria-labelledby="book-title">
+      <h2 id="book-title"><span class="num">4</span> Who sent you?</h2>
+      <label for="code">Friend's name or code <span class="opt">(optional)</span></label>
+      <input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" aria-describedby="code-hint">
+      <p class="hint" id="code-hint">So we can thank them.</p>
+
+      <div class="summary" id="summary" hidden>
+        <h3>On the booking page</h3>
+        <ol id="summary-list"></ol>
+        <button type="button" id="copy" class="btn ghost small">Copy these answers</button>
+        <span id="copy-status" class="copied" aria-live="polite"></span>
+      </div>
+      <div id="request" class="detail">
+        <h3>Request your visit</h3>
+        <label for="rq-date">Which date?</label>
+        <select id="rq-date"></select>
+        <p class="hint">Which times could work? Check all that apply. We call a few days before to set your exact time.</p>
+        <div class="radios">
+          <label><input type="checkbox" name="rq-time" value="Morning"> Morning</label>
+          <label><input type="checkbox" name="rq-time" value="Afternoon"> Afternoon</label>
+          <label><input type="checkbox" name="rq-time" value="Evening"> Evening</label>
+        </div>
+        <label for="rq-name">Your name</label>
+        <input id="rq-name" type="text" autocomplete="name">
+        <label for="rq-phone">Phone</label>
+        <input id="rq-phone" type="tel" autocomplete="tel" inputmode="tel">
+        <label for="rq-addr">Street address <span class="opt">(where the knives are)</span></label>
+        <input id="rq-addr" type="text" autocomplete="street-address">
+        <label for="rq-email">Email <span class="opt">(optional)</span></label>
+        <input id="rq-email" type="email" autocomplete="email">
+        <p class="hint"><strong>Please pick a time when the person who owns the knives (and whoever uses them most) is home.</strong> We can't do the visit with only a child, grown child or grandparent there.</p>
+        <label><input type="checkbox" id="rq-owner"> The knife owner and main user will be home.</label>
+        <input id="rq-hp" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <button type="button" id="rq-send" class="btn big">Request this visit</button>
+        <p id="rq-status" class="result" aria-live="polite"></p>
+      </div>
+      <a id="book" class="btn ghost small" href="#" rel="noopener" hidden>Pick a time</a>
+    </section>
+  </form>
+
+  <section class="note" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Your privacy</h2>
+    <p>This page doesn't save what you type. The ZIP check runs on your own phone or computer. Your booking details go to Google's booking page when you pick a time. If you leave your email, we use it only to tell you when we're in your area. <a href="../privacy.html">Privacy details</a></p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap">KnifeRX · Houston · <a href="../privacy.html">Privacy</a></div></footer>
+
+<script>window.KRX_TERRITORY = "25";</script>
+<script src="../route-data.js"></script>
+<script src="../slugs.js"></script>
+<script src="slugs.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

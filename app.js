@@ -14,6 +14,8 @@
       // Option B (fallback, works today): opens the visitor's own email app, addressed to the business inbox.
       mailto: "jake@kniferx.co"
     },
+    // Visit requests (decision 175d): POST to the Apps Script web app (request_to_close). Blank = email fallback.
+    requestUrl: "",
     price: {
       // PRICE TEST (John 12/24, decision 152): $5-a-knife version for the first 2 weeks (to ~1/7); then test "$44 for the visit".
       anyBrand: "Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
@@ -55,6 +57,43 @@
       out.push({ start: b.start < today ? today : b.start, end: b.end });
     }
     return out;
+  }
+
+  /* ---------- territory pages + possible dates (12/26, B3) ---------- */
+  var T = window.KRX_TERRITORY || "";          // set on /<slug>/ pages
+  var SLUGS = window.KRX_SLUGS || {};          // area id -> slug, written by build_territory_pages.py
+  function possibleDates(areaId, today) {
+    return (R.tentative || []).filter(function (t) {
+      return t.areas.indexOf(areaId) !== -1 && (t.alt || t.date) >= today;
+    });
+  }
+  function fmtPossible(t) {
+    return fmtDay(t.date) + (t.alt ? " or " + fmtDay(t.alt) : "");
+  }
+  function territoryUrl(areaId) {
+    if (!SLUGS[areaId]) return "";
+    var u = (T ? "../" : "") + SLUGS[areaId] + "/";
+    var q = [];
+    if (state.zip) q.push("zip=" + encodeURIComponent(state.zip));
+    var rc = params.get("r") || params.get("code") || params.get("ref");
+    if (rc) q.push("r=" + encodeURIComponent(rc));
+    return u + (q.length ? "?" + q.join("&") : "");
+  }
+  function renderTerritory() {
+    var box = $("territory-dates");
+    if (!T || !box) return;
+    var today = todayCentral();
+    var all = nextBlocks(T, today, 12);
+    var html = "";
+    if (all.length) {
+      html += "<p><strong>Next time we're here:</strong> " + esc(fmtBlock(all[0])) + "</p>";
+      if (all.length > 1) html += "<p>After that:</p><ul>" + all.slice(1).map(function (b) {
+        return "<li>" + esc(fmtBlock(b)) + "</li>"; }).join("") + "</ul>";
+    } else {
+      html += "<p>New dates for this area are coming soon.</p>";
+    }
+    html += "<p class=\"hint\">Bookmark this page: it always shows when we're back.</p>";
+    box.innerHTML = html;
   }
 
   /* ---------- step 1: brands + price ---------- */
@@ -104,6 +143,7 @@
       state.bucket = "far";
     }
     renderZip();
+    fillRequestDates();
   }
 
   function renderZip() {
@@ -119,6 +159,8 @@
         var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
           esc(fmtBlock(state.dates[0])) + "</strong>.";
         if (state.dates[1]) html += " Next time after that: " + esc(fmtBlock(state.dates[1])) + ".";
+        if (state.area !== T && territoryUrl(state.area))
+          html += " <a href=\"" + esc(territoryUrl(state.area)) + "\">See every date for " + esc(state.areaName) + "</a> (share that page with neighbors).";
         res.innerHTML = html;
       } else {
         res.innerHTML = "We come to " + esc(state.areaName) +
@@ -291,6 +333,36 @@
     });
   }
 
+  /* ---------- visit request (12/26, decision 175d) ---------- */
+  function fillRequestDates() {
+    var sel = $("rq-date"); if (!sel) return;
+    var area = T || state.area;
+    var list = area ? nextBlocks(area, todayCentral(), 4) : [];
+    sel.innerHTML = list.length ? list.map(function (b) { return "<option value=\"" + b.start + "\">" + esc(fmtDay(b.start)) + "</option>"; }).join("")
+      : "<option value=\"\">Enter your ZIP above first</option>";
+  }
+  function sendRequest() {
+    var st = $("rq-status");
+    var times = Array.prototype.map.call(document.querySelectorAll('input[name="rq-time"]:checked'), function (el) { return el.value; });
+    var r = { date: $("rq-date").value, times: times.join(", "), name: $("rq-name").value.trim(), phone: $("rq-phone").value.trim(),
+      address: $("rq-addr").value.trim(), email: $("rq-email").value.trim(), zip: state.zip, area: state.areaName || (R.areas[T] || ""),
+      brands: state.brands.join(", "), count: state.count, referral: $("code").value.trim(), option: state.opt,
+      ownerHome: $("rq-owner").checked ? "yes" : "no", hp: ($("rq-hp") || {}).value || "" };
+    if (!r.date) { st.textContent = "Please enter your ZIP code first so we can show your dates."; st.className = "result warn"; return; }
+    if (!times.length) { st.textContent = "Please check at least one time of day."; st.className = "result warn"; return; }
+    if (!r.name || r.phone.replace(/\D/g, "").length < 10) { st.textContent = "Please add your name and a 10-digit phone number."; st.className = "result warn"; return; }
+    if (!$("rq-owner").checked) { st.textContent = "Please pick a time when the knife owner and main user can be home, then check the box."; st.className = "result warn"; return; }
+    var done = function () { st.innerHTML = "<strong>Got it.</strong> We'll call you a few days before " + esc(fmtDay(r.date)) + " to set your time."; st.className = "result ok"; $("rq-send").disabled = true; };
+    if (CONFIG.requestUrl) {
+      fetch(CONFIG.requestUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(r) })
+        .then(done, function () { st.textContent = "That didn't go through. Please try again in a minute."; st.className = "result warn"; });
+    } else {
+      var body = Object.keys(r).filter(function (k) { return k !== "hp"; }).map(function (k) { return k + ": " + r[k]; }).join("\n");
+      window.location.href = "mailto:" + CONFIG.waitlist.mailto + "?subject=" + encodeURIComponent("Visit request: " + r.area + " " + r.date) + "&body=" + encodeURIComponent(body);
+      done();
+    }
+  }
+
   /* ---------- wire up ---------- */
   document.querySelectorAll('input[name="brand"]').forEach(function (el) {
     el.addEventListener("change", readBrands);
@@ -309,6 +381,9 @@
     el.addEventListener("change", function () { state.opt = el.value; renderOption(); });
   });
   $("code").addEventListener("input", renderSummary);
+  renderTerritory();
+  fillRequestDates();
+  $("rq-send").addEventListener("click", sendRequest);
   $("copy").addEventListener("click", copyAnswers);
   $("wl-send").addEventListener("click", sendWaitlist);
   $("flow").addEventListener("submit", function (e) { e.preventDefault(); });
