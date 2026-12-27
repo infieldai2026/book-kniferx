@@ -14,6 +14,8 @@
       // Option B (fallback, works today): opens the visitor's own email app, addressed to the business inbox.
       mailto: "jake@kniferx.co"
     },
+    // Visit requests (decision 175d): POST to the Apps Script web app (request_to_close). Blank = email fallback.
+    requestUrl: "",
     price: {
       // PRICE TEST (John 12/24, decision 152): $5-a-knife version for the first 2 weeks (to ~1/7); then test "$44 for the visit".
       anyBrand: "Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
@@ -141,6 +143,7 @@
       state.bucket = "far";
     }
     renderZip();
+    fillRequestDates();
   }
 
   function renderZip() {
@@ -330,6 +333,36 @@
     });
   }
 
+  /* ---------- visit request (12/26, decision 175d) ---------- */
+  function fillRequestDates() {
+    var sel = $("rq-date"); if (!sel) return;
+    var area = T || state.area;
+    var list = area ? nextBlocks(area, todayCentral(), 4) : [];
+    sel.innerHTML = list.length ? list.map(function (b) { return "<option value=\"" + b.start + "\">" + esc(fmtDay(b.start)) + "</option>"; }).join("")
+      : "<option value=\"\">Enter your ZIP above first</option>";
+  }
+  function sendRequest() {
+    var st = $("rq-status");
+    var times = Array.prototype.map.call(document.querySelectorAll('input[name="rq-time"]:checked'), function (el) { return el.value; });
+    var r = { date: $("rq-date").value, times: times.join(", "), name: $("rq-name").value.trim(), phone: $("rq-phone").value.trim(),
+      address: $("rq-addr").value.trim(), email: $("rq-email").value.trim(), zip: state.zip, area: state.areaName || (R.areas[T] || ""),
+      brands: state.brands.join(", "), count: state.count, referral: $("code").value.trim(), option: state.opt,
+      ownerHome: $("rq-owner").checked ? "yes" : "no", hp: ($("rq-hp") || {}).value || "" };
+    if (!r.date) { st.textContent = "Please enter your ZIP code first so we can show your dates."; st.className = "result warn"; return; }
+    if (!times.length) { st.textContent = "Please check at least one time of day."; st.className = "result warn"; return; }
+    if (!r.name || r.phone.replace(/\D/g, "").length < 10) { st.textContent = "Please add your name and a 10-digit phone number."; st.className = "result warn"; return; }
+    if (!$("rq-owner").checked) { st.textContent = "Please pick a time when the knife owner and main user can be home, then check the box."; st.className = "result warn"; return; }
+    var done = function () { st.innerHTML = "<strong>Got it.</strong> We'll call you a few days before " + esc(fmtDay(r.date)) + " to set your time."; st.className = "result ok"; $("rq-send").disabled = true; };
+    if (CONFIG.requestUrl) {
+      fetch(CONFIG.requestUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(r) })
+        .then(done, function () { st.textContent = "That didn't go through. Please try again in a minute."; st.className = "result warn"; });
+    } else {
+      var body = Object.keys(r).filter(function (k) { return k !== "hp"; }).map(function (k) { return k + ": " + r[k]; }).join("\n");
+      window.location.href = "mailto:" + CONFIG.waitlist.mailto + "?subject=" + encodeURIComponent("Visit request: " + r.area + " " + r.date) + "&body=" + encodeURIComponent(body);
+      done();
+    }
+  }
+
   /* ---------- wire up ---------- */
   document.querySelectorAll('input[name="brand"]').forEach(function (el) {
     el.addEventListener("change", readBrands);
@@ -349,6 +382,8 @@
   });
   $("code").addEventListener("input", renderSummary);
   renderTerritory();
+  fillRequestDates();
+  $("rq-send").addEventListener("click", sendRequest);
   $("copy").addEventListener("click", copyAnswers);
   $("wl-send").addEventListener("click", sendWaitlist);
   $("flow").addEventListener("submit", function (e) { e.preventDefault(); });
