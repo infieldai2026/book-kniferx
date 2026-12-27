@@ -87,12 +87,10 @@
     var html = "";
     if (all.length) {
       html += "<p><strong>Next time we're here:</strong> " + esc(fmtBlock(all[0])) + "</p>";
-      if (all.length > 1) html += "<p>After that:</p><ul>" + all.slice(1).map(function (b) {
-        return "<li>" + esc(fmtBlock(b)) + "</li>"; }).join("") + "</ul>";
     } else {
-      html += "<p>New dates for this area are coming soon.</p>";
+      html += "<p>We've been through this area this round. Leave your email and we'll tell you when new dates open.</p>";
     }
-    html += "<p class=\"hint\">Bookmark this page: it always shows when we're back.</p>";
+    html += "<p class=\"hint\">Spots are limited (5 a day). Bookmark this page for new dates.</p>";
     box.innerHTML = html;
   }
 
@@ -158,7 +156,6 @@
       if (state.dates.length) {
         var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
           esc(fmtBlock(state.dates[0])) + "</strong>.";
-        if (state.dates[1]) html += " Next time after that: " + esc(fmtBlock(state.dates[1])) + ".";
         if (state.area !== T && territoryUrl(state.area))
           html += " <a href=\"" + esc(territoryUrl(state.area)) + "\">See every date for " + esc(state.areaName) + "</a> (share that page with neighbors).";
         res.innerHTML = html;
