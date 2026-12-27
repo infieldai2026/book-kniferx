@@ -57,6 +57,46 @@
     return out;
   }
 
+  /* ---------- territory pages + possible dates (12/26, B3) ---------- */
+  var T = window.KRX_TERRITORY || "";          // set on /<slug>/ pages
+  var SLUGS = window.KRX_SLUGS || {};          // area id -> slug, written by build_territory_pages.py
+  function possibleDates(areaId, today) {
+    return (R.tentative || []).filter(function (t) {
+      return t.areas.indexOf(areaId) !== -1 && (t.alt || t.date) >= today;
+    });
+  }
+  function fmtPossible(t) {
+    return fmtDay(t.date) + (t.alt ? " or " + fmtDay(t.alt) : "");
+  }
+  function territoryUrl(areaId) {
+    if (!SLUGS[areaId]) return "";
+    var u = (T ? "../" : "") + SLUGS[areaId] + "/";
+    var q = [];
+    if (state.zip) q.push("zip=" + encodeURIComponent(state.zip));
+    var rc = params.get("r") || params.get("code") || params.get("ref");
+    if (rc) q.push("r=" + encodeURIComponent(rc));
+    return u + (q.length ? "?" + q.join("&") : "");
+  }
+  function renderTerritory() {
+    var box = $("territory-dates");
+    if (!T || !box) return;
+    var today = todayCentral();
+    var all = nextBlocks(T, today, 12);
+    var poss = possibleDates(T, today);
+    var html = "";
+    if (all.length) {
+      html += "<p><strong>Next time we're here:</strong> " + esc(fmtBlock(all[0])) + "</p>";
+      if (all.length > 1) html += "<p>After that:</p><ul>" + all.slice(1).map(function (b) {
+        return "<li>" + esc(fmtBlock(b)) + "</li>"; }).join("") + "</ul>";
+    } else {
+      html += "<p>New dates for this area are coming soon.</p>";
+    }
+    if (poss.length) html += "<p class=\"hint\">Possible extra day" + (poss.length > 1 ? "s" : "") + " (not confirmed yet): " +
+      poss.map(function (t) { return esc(fmtPossible(t)); }).join("; ") + ". Leave your email below and we'll tell you first.</p>";
+    html += "<p class=\"hint\">Bookmark this page: it always shows when we're back.</p>";
+    box.innerHTML = html;
+  }
+
   /* ---------- step 1: brands + price ---------- */
   function readBrands() {
     state.brands = Array.prototype.map.call(
@@ -119,6 +159,10 @@
         var html = "<strong>Good news.</strong> We're in " + esc(state.areaName) + " on <strong>" +
           esc(fmtBlock(state.dates[0])) + "</strong>.";
         if (state.dates[1]) html += " Next time after that: " + esc(fmtBlock(state.dates[1])) + ".";
+        var pz = possibleDates(state.area, todayCentral());
+        if (pz.length) html += " Possible extra day (not confirmed yet): " + esc(fmtPossible(pz[0])) + ".";
+        if (state.area !== T && territoryUrl(state.area))
+          html += " <a href=\"" + esc(territoryUrl(state.area)) + "\">See every date for " + esc(state.areaName) + "</a> (share that page with neighbors).";
         res.innerHTML = html;
       } else {
         res.innerHTML = "We come to " + esc(state.areaName) +
@@ -309,6 +353,7 @@
     el.addEventListener("change", function () { state.opt = el.value; renderOption(); });
   });
   $("code").addEventListener("input", renderSummary);
+  renderTerritory();
   $("copy").addEventListener("click", copyAnswers);
   $("wl-send").addEventListener("click", sendWaitlist);
   $("flow").addEventListener("submit", function (e) { e.preventDefault(); });
