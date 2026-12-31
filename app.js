@@ -17,10 +17,10 @@
     // Visit requests (decision 175d): POST to the Apps Script web app (request_to_close). Blank = email fallback.
     requestUrl: "",
     price: {
-      // PRICE TEST (John 12/24, decision 152): $5-a-knife version for the first 2 weeks (to ~1/7); then test "$44 for the visit".
-      anyBrand: "Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
+      // Other brands = for a tip (John 12/30 7:35 PM, decision 221: "switch the booking page to for a tip"); replaces the 12/24 price test (decision 152).
+      anyBrand: "Other brands I sharpen for a tip. I look them over first and tell you which ones I can fix (some knives just aren't worth repairing).",
       cutcoOnly: "Any Cutco knives are already covered by the Forever Guarantee.",
-      cutcoPlus: "Any Cutco knives are already covered by the Forever Guarantee. Other brands average $5 a blade. I count them, tell you which ones I can fix, and give you the total before I start (some knives just aren't worth repairing).",
+      cutcoPlus: "Any Cutco knives are already covered by the Forever Guarantee. Other brands I sharpen for a tip. I look them over first and tell you which ones I can fix (some knives just aren't worth repairing).",
       farCutco: "Your Cutco guarantee also covers sharpening by mail. Leave your email and we'll send you the steps."
     }
   };
